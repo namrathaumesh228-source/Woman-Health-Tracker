@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Women's Health Tracker</title>
+  <style>
+    :root {
+      --color-primary: #e91e8c;
+      --color-secondary: #f8bbd0;
+      --color-accent: #7b1fa2;
+      --color-bg: #fff0f5;
+      --color-text: #333;
+      --color-card: #ffffff;
+      --color-warning: #ff6f00;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #fff;
+      text-align: center;
+      padding: 2rem 1rem 1.5rem;
+    }
+    header h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: 0.5px; }
+    header p  { font-size: 0.95rem; opacity: 0.9; margin-top: 0.4rem; }
+
+    /* ── Sticky Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 2px solid var(--color-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      box-shadow: var(--shadow);
+    }
+    nav button {
+      flex: 1 1 auto;
+      min-width: 90px;
+      padding: 0.65rem 0.5rem;
+      border: none;
+      background: transparent;
+      color: var(--color-text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    nav button:hover  { background: var(--color-secondary); color: var(--color-accent); }
+    nav button.active { background: var(--color-primary); color: #fff; }
+
+    /* ── Layout ── */
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+    section { margin-bottom: 3.5rem; scroll-margin-top: 60px; }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-accent);
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: var(--color-secondary);
+      border-radius: 2px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.2rem 1.4rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+
+    /* ── Cycle Tracker ── */
+    .tracker-form { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; margin-bottom: 1rem; }
+    .tracker-form label { font-weight: 600; font-size: 0.95rem; display: block; margin-bottom: 0.3rem; }
+    .tracker-form input[type="date"] {
+      padding: 0.55rem 0.8rem;
+      border: 2px solid var(--color-secondary);
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .tracker-form input[type="date"]:focus { border-color: var(--color-primary); }
+    .btn-primary {
+      background: var(--color-primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.4rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover  { background: #c2185b; }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .error-msg { color: #d32f2f; font-size: 0.88rem; margin-top: 0.3rem; display: none; }
+    .error-msg.show { display: block; }
+
+    .result-card {
+      background: linear-gradient(135deg, #fce4ec, #f3e5f5);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      display: none;
+      margin-top: 1rem;
+    }
+    .result-card.show { display: block; }
+    .result-card h3 { color: var(--color-accent); margin-bottom: 0.8rem; font-size: 1.1rem; }
+    .result-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem; }
+    .result-item { background: #fff; border-radius: 8px; padding: 0.7rem 1rem; flex: 1 1 160px; }
+    .result-item .label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+    .result-item .value { font-size: 1.1rem; font-weight: 700; color: var(--color-primary); margin-top: 0.2rem; }
+    .phase-badge {
+      display: inline-block;
+      background: var(--color-accent);
+      color: #fff;
+      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 0.3rem;
+    }
+
+    /* Advisory Banner */
+    .advisory-banner {
+      display: none;
+      background: #fff3e0;
+      border-left: 4px solid var(--color-warning);
+      border-radius: 8px;
+      padding: 0.9rem 1.2rem;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+    }
+    .advisory-banner.show { display: flex; gap: 0.6rem; align-items: flex-start; }
+    .advisory-banner a { color: var(--color-accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+    /* ── Phases ── */
+    .phases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+    .phase-card {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.2rem;
+      border-top: 4px solid var(--color-secondary);
+      position: relative;
+      transition: transform 0.2s;
+    }
+    .phase-card:hover { transform: translateY(-2px); }
+    .phase-card.active { border-top-color: var(--color-primary); box-shadow: 0 4px 20px rgba(233,30,140,0.2); }
+    .phase-card .you-are-here {
+      display: none;
+      position: absolute;
+      top: -12px; right: 12px;
+      background: var(--color-primary);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 10px;
+    }
+    .phase-card.active .you-are-here { display: block; }
+    .phase-card h3 { font-size: 1rem; color: var(--color-accent); margin-bottom: 0.3rem; }
+    .phase-card .day-range { font-size: 0.8rem; color: #888; margin-bottom: 0.4rem; }
+    .phase-card .date-range { font-size: 0.82rem; font-weight: 600; color: var(--color-primary); margin-bottom: 0.5rem; }
+    .phase-card p { font-size: 0.85rem; color: #555; }
+    .between-cycles { text-align: center; color: #888; font-style: italic; padding: 1rem; }
+
+    /* ── Symptoms ── */
+    .symptom-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.2rem; display: flex; align-items: flex-start; gap: 0.7rem; }
+    .symptom-card .icon { font-size: 1.5rem; flex-shrink: 0; }
+    .symptom-card h4 { font-size: 0.95rem; color: var(--color-accent); margin-bottom: 0.2rem; }
+    .symptom-card p  { font-size: 0.83rem; color: #555; }
+    .tips-grid { margin-top: 1.5rem; }
+    .tips-grid h3 { font-size: 1.1rem; color: var(--color-accent); margin-bottom: 0.8rem; }
+    .tip-item { background: #f3e5f5; border-radius: 8px; padding: 0.7rem 1rem; margin-bottom: 0.6rem; font-size: 0.88rem; display: flex; gap: 0.5rem; }
+
+    /* ── Food ── */
+    .food-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem; text-align: center; }
+    .food-card .emoji { font-size: 2.2rem; margin-bottom: 0.4rem; }
+    .food-card h4 { font-size: 0.95rem; color: var(--color-accent); margin-bottom: 0.3rem; }
+    .food-card p  { font-size: 0.8rem; color: #555; }
+
+    /* ── Mood ── */
+    .mood-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.2rem; border-left: 4px solid var(--color-primary); }
+    .mood-card .step { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--color-primary); letter-spacing: 1px; margin-bottom: 0.3rem; }
+    .mood-card h4 { font-size: 1rem; color: var(--color-accent); margin-bottom: 0.4rem; }
+    .mood-card p  { font-size: 0.85rem; color: #555; }
+
+    /* ── Lifestyle ── */
+    .lifestyle-item { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.2rem; display: flex; gap: 0.8rem; align-items: flex-start; }
+    .lifestyle-item .icon { font-size: 1.6rem; flex-shrink: 0; }
+    .lifestyle-item h4 { font-size: 0.95rem; color: var(--color-accent); margin-bottom: 0.2rem; }
+    .lifestyle-item p  { font-size: 0.83rem; color: #555; }
+
+    /* ── Exercise ── */
+    .exercise-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.2rem; display: flex; gap: 0.8rem; align-items: flex-start; }
+    .exercise-card .icon { font-size: 1.6rem; flex-shrink: 0; }
+    .exercise-card h4 { font-size: 0.95rem; color: var(--color-accent); margin-bottom: 0.2rem; }
+    .exercise-card p  { font-size: 0.83rem; color: #555; }
+
+    /* ── Cramp Relief ── */
+    .no-pills-note {
+      background: #e8f5e9;
+      border-left: 4px solid #388e3c;
+      border-radius: 8px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2e7d32;
+      margin-bottom: 1.2rem;
+    }
+    .cramp-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.1rem 1.3rem; display: flex; gap: 0.8rem; align-items: flex-start; }
+    .cramp-card .icon { font-size: 1.6rem; flex-shrink: 0; }
+    .cramp-card h4 { font-size: 0.95rem; color: var(--color-accent); margin-bottom: 0.2rem; }
+    .cramp-card p  { font-size: 0.83rem; color: #555; }
+
+    /* ── PCOS Section ── */
+    .pcos-intro { background: #fce4ec; border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; font-size: 0.92rem; line-height: 1.7; }
+    .pcos-signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.8rem; margin-bottom: 1.4rem; }
+    .pcos-sign { background: var(--color-card); border-radius: 8px; box-shadow: var(--shadow); padding: 0.8rem 1rem; display: flex; gap: 0.6rem; align-items: center; font-size: 0.88rem; font-weight: 600; color: var(--color-accent); }
+    .lifestyle-first-card {
+      background: linear-gradient(135deg, #f3e5f5, #fce4ec);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      margin-bottom: 1.2rem;
+    }
+    .lifestyle-first-card h3 { color: var(--color-accent); margin-bottom: 0.8rem; font-size: 1.05rem; }
+    .lifestyle-first-card ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .lifestyle-first-card li { display: flex; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+    .medical-note { font-size: 0.8rem; color: #777; font-style: italic; margin-bottom: 1rem; padding: 0.6rem 1rem; background: #f5f5f5; border-radius: 8px; }
+    .motivational-banner {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #fff;
+      text-align: center;
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Footer ── */
+    footer { text-align: center; padding: 1.5rem; font-size: 0.8rem; color: #aaa; border-top: 1px solid var(--color-secondary); }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      nav button { font-size: 0.7rem; padding: 0.55rem 0.3rem; min-width: 70px; }
+      .result-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 Women's Health Tracker</h1>
+  <p>Your personal guide to cycle health, wellness &amp; balance</p>
+</header>
+
+<nav id="main-nav">
+  <button onclick="scrollTo('cycle')"    class="nav-btn active">🗓 Cycle</button>
+  <button onclick="scrollTo('phases')"   class="nav-btn">🌙 Phases</button>
+  <button onclick="scrollTo('symptoms')" class="nav-btn">💊 Symptoms</button>
+  <button onclick="scrollTo('food')"     class="nav-btn">🥗 Food</button>
+  <button onclick="scrollTo('mood')"     class="nav-btn">😊 Mood</button>
+  <button onclick="scrollTo('lifestyle')" class="nav-btn">🌿 Lifestyle</button>
+  <button onclick="scrollTo('exercise')" class="nav-btn">🏃 Exercise</button>
+  <button onclick="scrollTo('cramp')"    class="nav-btn">🔥 Cramps</button>
+  <button onclick="scrollTo('pcos')"     class="nav-btn">🩺 PCOS/PCOD</button>
+</nav>
+
+<main>
+
+  <!-- ── 1. Cycle Tracker ── -->
+  <section id="cycle">
+    <h2 class="section-title">🗓 Cycle Tracker</h2>
+    <div class="card">
+      <div class="tracker-form">
+        <div>
+          <label for="period-date">Enter your last period start date:</label>
+          <input type="date" id="period-date" />
+        </div>
+        <button class="btn-primary" onclick="trackCycle()">Track My Cycle</button>
+      </div>
+      <div class="error-msg" id="date-error">⚠️ Please enter a valid date.</div>
+
+      <div class="result-card" id="result-card">
+        <h3>Your Cycle Summary</h3>
+        <div class="result-row">
+          <div class="result-item">
+            <div class="label">Next Period (approx.)</div>
+            <div class="value" id="next-period-date">—</div>
+          </div>
+          <div class="result-item">
+            <div class="label">Days Until Next Period</div>
+            <div class="value" id="days-remaining">—</div>
+          </div>
+          <div class="result-item">
+            <div class="label">Current Phase</div>
+            <div class="value"><span class="phase-badge" id="current-phase-badge">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="advisory-banner" id="advisory-banner">
+        <span>⚠️</span>
+        <span>Your period appears to be <strong>late by more than 7 days</strong>. Consider consulting a doctor to rule out any underlying conditions.
+          <a onclick="document.getElementById('pcos').scrollIntoView({behavior:'smooth'})">Learn about PCOS/PCOD ↓</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. Phases ── -->
+  <section id="phases">
+    <h2 class="section-title">🌙 Menstrual Phases</h2>
+    <div class="phases-grid" id="phases-grid">
+      <p class="between-cycles" style="grid-column:1/-1">Enter your last period date above to see your phases.</p>
+    </div>
+  </section>
+
+  <!-- ── 3. Symptoms ── -->
+  <section id="symptoms">
+    <h2 class="section-title">💊 PMS Symptoms &amp; Awareness</h2>
+    <div class="grid-2" id="symptoms-grid"></div>
+    <div class="tips-grid">
+      <h3>💡 Management Tips</h3>
+      <div id="tips-list"></div>
+    </div>
+  </section>
+
+  <!-- ── 4. Food ── -->
+  <section id="food">
+    <h2 class="section-title">🥗 Healthy Food Recommendations</h2>
+    <div class="grid-3" id="food-grid"></div>
+  </section>
+
+  <!-- ── 5. Mood ── -->
+  <section id="mood">
+    <h2 class="section-title">😊 Mood Swing Management</h2>
+    <div class="grid-2" id="mood-grid"></div>
+  </section>
+
+  <!-- ── 6. Lifestyle ── -->
+  <section id="lifestyle">
+    <h2 class="section-title">🌿 Healthy Lifestyle Tips</h2>
+    <div class="grid-2" id="lifestyle-grid"></div>
+  </section>
+
+  <!-- ── 7. Exercise ── -->
+  <section id="exercise">
+    <h2 class="section-title">🏃 Exercise Recommendations</h2>
+    <div class="grid-2" id="exercise-grid"></div>
+  </section>
+
+  <!-- ── 8. Cramp Relief ── -->
+  <section id="cramp">
+    <h2 class="section-title">🔥 Natural Cramp Relief</h2>
+    <div class="no-pills-note">✅ All-natural, pill-free remedies — no medication needed!</div>
+    <div class="grid-2" id="cramp-grid"></div>
+  </section>
+
+  <!-- ── 9. PCOS/PCOD ── -->
+  <section id="pcos">
+    <h2 class="section-title">🩺 PCOS / PCOD Awareness</h2>
+    <div class="pcos-intro">
+      <strong>PCOS (Polycystic Ovary Syndrome)</strong> and <strong>PCOD (Polycystic Ovarian Disease)</strong> are hormonal conditions where the ovaries produce excess androgens, often causing irregular or missed periods, cysts on the ovaries, and a range of other symptoms.
+      They are very common — affecting up to 1 in 5 women — and are highly manageable, especially through lifestyle changes.
+    </div>
+
+    <h3 style="color:var(--color-accent);margin-bottom:0.8rem;">Common Signs</h3>
+    <div class="pcos-signs" id="pcos-signs"></div>
+
+    <div class="lifestyle-first-card">
+      <h3>🌱 Lifestyle-First Approach</h3>
+      <ul id="lifestyle-first-list"></ul>
+    </div>
+
+    <div class="medical-note">
+      ℹ️ Doctor-prescribed medication is a valid option if recommended by your healthcare provider. However, sustainable lifestyle changes are the primary and most effective long-term path to managing PCOS/PCOD.
+    </div>
+
+    <div class="motivational-banner">
+      Change your lifestyle and be healthy 🌸
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>🌸 Women's Health Tracker — For informational purposes only. Always consult a healthcare professional for medical advice.</p>
+</footer>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+
+const PHASES = [
+  { name: 'Menstrual',   dayStart: 1,  dayEnd: 5,  emoji: '🔴', color: '#e91e8c',
+    description: 'Your period. The uterine lining sheds. Rest, stay warm, and be gentle with yourself.' },
+  { name: 'Follicular',  dayStart: 6,  dayEnd: 13, emoji: '🌱', color: '#7b1fa2',
+    description: 'Energy rises. Estrogen increases, follicles develop. Great time for new projects.' },
+  { name: 'Ovulation',   dayStart: 14, dayEnd: 16, emoji: '✨', color: '#f57c00',
+    description: 'Peak fertility window. You may feel most energetic and social during these days.' },
+  { name: 'Luteal',      dayStart: 17, dayEnd: 28, emoji: '🌙', color: '#5c6bc0',
+    description: 'Progesterone rises. PMS symptoms may appear in the last few days. Prioritise self-care.' }
+];
+
+const SYMPTOMS = [
+  { icon: '🤰', name: 'Bloating',          desc: 'Fluid retention causes abdominal swelling. Reduce salt and drink more water.' },
+  { icon: '😤', name: 'Mood Changes',       desc: 'Hormonal shifts can cause irritability or sadness. Journaling and breathing help.' },
+  { icon: '😴', name: 'Fatigue',            desc: 'Low energy is common. Prioritise sleep and light movement.' },
+  { icon: '🤕', name: 'Headaches',          desc: 'Estrogen fluctuations can trigger headaches. Stay hydrated and rest.' },
+  { icon: '🤱', name: 'Breast Tenderness',  desc: 'Hormonal changes cause sensitivity. A supportive bra can help.' },
+  { icon: '😣', name: 'Cramps',             desc: 'Uterine contractions cause pain. Heat therapy and gentle stretches provide relief.' },
+  { icon: '🍫', name: 'Food Cravings',      desc: 'Cravings for sweets or salty foods are normal. Opt for dark chocolate or nuts.' },
+  { icon: '💤', name: 'Sleep Disturbances', desc: 'Progesterone changes affect sleep. Maintain a consistent bedtime routine.' }
+];
+
+const TIPS = [
+  { icon: '📅', text: 'Track your symptoms daily so you can anticipate and prepare for PMS each cycle.' },
+  { icon: '💧', text: 'Drink at least 8 glasses of water daily to reduce bloating and fatigue.' },
+  { icon: '🧘', text: 'Practice 10 minutes of deep breathing or meditation when mood swings hit.' },
+  { icon: '🥗', text: 'Reduce caffeine, alcohol, and processed sugar in the week before your period.' },
+  { icon: '🛌', text: 'Aim for 7–9 hours of sleep — poor sleep amplifies every PMS symptom.' }
+];
+
+const FOODS = [
+  { emoji: '🥬', name: 'Spinach',    benefit: 'Rich in iron — helps replenish blood loss during menstruation.' },
+  { emoji: '🍌', name: 'Banana',     benefit: 'High in potassium and B6 — reduces bloating and lifts mood.' },
+  { emoji: '🫐', name: 'Berries',    benefit: 'Packed with antioxidants — fight inflammation and reduce cramps.' },
+  { emoji: '🥦', name: 'Broccoli',   benefit: 'High in calcium and fibre — eases PMS symptoms and supports hormones.' },
+  { emoji: '🥑', name: 'Avocado',    benefit: 'Healthy fats and magnesium — reduce cramps and stabilise mood.' },
+  { emoji: '🐟', name: 'Salmon',     benefit: 'Omega-3 fatty acids — powerful anti-inflammatory, reduces period pain.' },
+  { emoji: '🌰', name: 'Walnuts',    benefit: 'Magnesium and omega-3 — ease muscle cramps and support brain health.' },
+  { emoji: '🍊', name: 'Oranges',    benefit: 'Vitamin C boosts iron absorption and supports immune function.' },
+  { emoji: '🫘', name: 'Lentils',    benefit: 'Plant-based iron and protein — great for energy during your period.' },
+  { emoji: '🌿', name: 'Ginger Tea', benefit: 'Natural anti-inflammatory — soothes nausea and reduces cramp intensity.' }
+];
+
+const MOOD_STRATEGIES = [
+  { step: 'Strategy 1', icon: '🧘', title: 'Mindful Meditation',
+    desc: 'Spend 5–10 minutes in guided breathing or body-scan meditation before bed. Apps like Calm or Headspace can help. Even slow deep breaths for 2 minutes lowers cortisol.' },
+  { step: 'Strategy 2', icon: '🏃', title: 'Daily Movement',
+    desc: 'A 20–30 minute walk, yoga session, or light workout releases endorphins — your body\'s natural mood boosters. Consistency matters more than intensity.' },
+  { step: 'Strategy 3', icon: '🥗', title: 'Eat for Your Hormones',
+    desc: 'Avoid sugar spikes and crashes. Eat balanced meals with protein, healthy fats, and complex carbs. Magnesium-rich foods (dark chocolate, nuts, leafy greens) are especially helpful.' },
+  { step: 'Strategy 4', icon: '📓', title: 'Journaling',
+    desc: 'Write down your feelings without judgment. Identifying emotional patterns across your cycle helps you respond rather than react to mood changes.' },
+  { step: 'Strategy 5', icon: '🤝', title: 'Social Support',
+    desc: 'Talk to a trusted friend or family member. Sharing how you feel reduces emotional load and reminds you that you\'re not alone.' }
+];
+
+const LIFESTYLE_TIPS = [
+  { icon: '🛌', tip: 'Consistent Sleep Schedule',  explanation: 'Sleep and wake at the same time every day. Irregular sleep disrupts hormones and worsens PMS.' },
+  { icon: '💧', tip: 'Stay Hydrated',               explanation: 'Drink 8–10 glasses of water daily. Dehydration worsens cramps, fatigue, and headaches.' },
+  { icon: '🧘', tip: 'Manage Stress',               explanation: 'Chronic stress raises cortisol, which disrupts your cycle. Yoga, meditation, and nature walks all help.' },
+  { icon: '🚭', tip: 'Avoid Smoking & Alcohol',     explanation: 'Both disrupt hormonal balance and can make periods more painful and irregular.' },
+  { icon: '⚖️', tip: 'Maintain a Healthy Weight',   explanation: 'Both underweight and overweight conditions affect estrogen levels and cycle regularity.' },
+  { icon: '🌞', tip: 'Get Sunlight Daily',           explanation: 'Vitamin D from sunlight supports hormonal health. Aim for 15–20 minutes of morning sun.' },
+  { icon: '🥗', tip: 'Eat Whole Foods',              explanation: 'Minimise processed food, refined sugar, and trans fats. A whole-food diet supports hormonal balance.' }
+];
+
+const EXERCISES = [
+  { icon: '🧘', name: 'Yoga',             benefit: 'Reduces cramps, stress, and bloating through gentle stretching and breathwork.' },
+  { icon: '🚶', name: 'Walking',           benefit: 'A 30-minute daily walk improves circulation, lifts mood, and supports cycle regularity.' },
+  { icon: '🏊', name: 'Swimming',          benefit: 'Low-impact full-body exercise that eases muscle tension and reduces period pain.' },
+  { icon: '🤸', name: 'Light Stretching',  benefit: 'Relieves lower back pain and pelvic tension common during menstruation.' },
+  { icon: '🩰', name: 'Pilates',           benefit: 'Strengthens the core and pelvic floor, reducing cramp severity over time.' },
+  { icon: '🚴', name: 'Cycling',           benefit: 'Gentle cardio that boosts endorphins and helps regulate hormonal fluctuations.' },
+  { icon: '💃', name: 'Dance / Zumba',     benefit: 'Fun, mood-boosting cardio that releases tension and improves body awareness.' }
+];
+
+const CRAMP_METHODS = [
+  { icon: '🔥', method: 'Heating Pad / Hot Water Bag',
+    desc: 'Apply a warm heating pad or hot water bottle to your lower abdomen for 15–20 minutes. Heat relaxes uterine muscles and increases blood flow, providing fast relief.' },
+  { icon: '🍫', method: 'Dark Chocolate',
+    desc: 'Dark chocolate (70%+ cocoa) is rich in magnesium, which relaxes muscles and reduces prostaglandins — the compounds that cause cramps. Enjoy 1–2 squares.' },
+  { icon: '🧘', method: "Child's Pose (Balasana)",
+    desc: 'Kneel, sit back on your heels, and stretch your arms forward on the floor. Hold for 30–60 seconds. This yoga pose gently stretches the lower back and relieves pelvic pressure.' },
+  { icon: '🐱', method: 'Cat-Cow Stretch',
+    desc: 'On all fours, alternate between arching your back up (cat) and dipping it down (cow). Repeat 10 times. This mobilises the spine and releases tension in the lower abdomen.' },
+  { icon: '🫖', method: 'Ginger or Chamomile Tea',
+    desc: 'Both have natural anti-inflammatory properties. Sip a warm cup to soothe cramps, reduce nausea, and calm the nervous system.' },
+  { icon: '💆', method: 'Abdominal Massage',
+    desc: 'Gently massage your lower abdomen in circular motions with warm coconut or lavender oil. This improves circulation and reduces muscle spasms.' }
+];
+
+const PCOS_SIGNS = [
+  { icon: '📅', sign: 'Irregular or missed periods' },
+  { icon: '⚖️', sign: 'Unexplained weight gain' },
+  { icon: '😣', sign: 'Acne or oily skin' },
+  { icon: '💇', sign: 'Excess facial or body hair' },
+  { icon: '😴', sign: 'Persistent fatigue' },
+  { icon: '🧠', sign: 'Mood swings or anxiety' },
+  { icon: '💆', sign: 'Thinning hair on scalp' },
+  { icon: '🍽️', sign: 'Difficulty losing weight' }
+];
+
+const LIFESTYLE_FIRST = [
+  { icon: '🚶', text: 'Walk at least 30 minutes every day — even a gentle stroll counts.' },
+  { icon: '🌙', text: 'Sleep early (by 10 PM) and wake early. Consistent sleep regulates hormones.' },
+  { icon: '🥗', text: 'Eat whole, unprocessed foods rich in fibre, protein, and healthy fats.' },
+  { icon: '🚫', text: 'Avoid junk food, sugary drinks, and refined carbohydrates.' },
+  { icon: '🏋️', text: 'Exercise regularly — yoga, walking, swimming, or strength training.' },
+  { icon: '🧘', text: 'Manage stress through meditation, journaling, or spending time in nature.' }
+];
+
+// ── State & Storage ────────────────────────────────────────────────────────
+
+const state = {
+  lastPeriodDate: null,
+  todayDate: new Date(),
+  cycleLength: 28,
+  irregularityThresholdDays: 7
+};
+
+function saveDate(date) {
+  try { localStorage.setItem('whp_last_period', date.toISOString()); } catch(e) {}
+}
+function loadDate() {
+  try {
+    const s = localStorage.getItem('whp_last_period');
+    return s ? new Date(s) : null;
+  } catch(e) { return null; }
+}
+
+// ── Calculations ───────────────────────────────────────────────────────────
+
+function addDays(date, n) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function diffDays(a, b) {
+  return Math.round((a - b) / 86400000);
+}
+function nextPeriod(last) { return addDays(last, 28); }
+function getCycleDay(last, today) { return diffDays(today, last) + 1; }
+function getDaysRemaining(next, today) { return diffDays(next, today); }
+function getIsIrregular(daysRem) { return daysRem < -7; }
+function getCurrentPhase(cycleDay) {
+  return PHASES.find(p => cycleDay >= p.dayStart && cycleDay <= p.dayEnd) || null;
+}
+function formatDate(date) {
+  return date.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function formatShort(date) {
+  return date.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+}
+
+// ── Render Functions ───────────────────────────────────────────────────────
+
+function renderTracker(last) {
+  const today   = state.todayDate;
+  const next    = nextPeriod(last);
+  const cycleDay = getCycleDay(last, today);
+  const daysRem  = getDaysRemaining(next, today);
+  const irregular = getIsIrregular(daysRem);
+  const phase    = getCurrentPhase(cycleDay);
+
+  document.getElementById('next-period-date').textContent = formatDate(next);
+
+  const drEl = document.getElementById('days-remaining');
+  if (daysRem > 0)       drEl.textContent = `${daysRem} day${daysRem !== 1 ? 's' : ''} away`;
+  else if (daysRem === 0) drEl.textContent = 'Today!';
+  else                    drEl.textContent = `${Math.abs(daysRem)} day${Math.abs(daysRem) !== 1 ? 's' : ''} overdue`;
+
+  const badge = document.getElementById('current-phase-badge');
+  if (phase) {
+    badge.textContent = `${phase.emoji} ${phase.name}`;
+    badge.style.background = phase.color;
+  } else {
+    badge.textContent = '🔄 Between Cycles';
+    badge.style.background = '#888';
+  }
+
+  document.getElementById('result-card').classList.add('show');
+
+  const banner = document.getElementById('advisory-banner');
+  if (irregular) banner.classList.add('show');
+  else           banner.classList.remove('show');
+
+  renderPhases(last, cycleDay);
+}
+
+function renderPhases(last, cycleDay) {
+  const grid = document.getElementById('phases-grid');
+  grid.innerHTML = '';
+  PHASES.forEach(p => {
+    const startDate = addDays(last, p.dayStart - 1);
+    const endDate   = addDays(last, p.dayEnd - 1);
+    const isActive  = cycleDay >= p.dayStart && cycleDay <= p.dayEnd;
+    const card = document.createElement('div');
+    card.className = 'phase-card' + (isActive ? ' active' : '');
+    card.innerHTML = `
+      <div class="you-are-here">📍 You are here</div>
+      <h3>${p.emoji} ${p.name}</h3>
+      <div class="day-range">Days ${p.dayStart}–${p.dayEnd}</div>
+      <div class="date-range">${formatShort(startDate)} – ${formatShort(endDate)}</div>
+      <p>${p.description}</p>`;
+    grid.appendChild(card);
+  });
+  if (cycleDay > 28) {
+    const note = document.createElement('p');
+    note.className = 'between-cycles';
+    note.textContent = '🔄 You appear to be between cycles or your next cycle has started.';
+    grid.appendChild(note);
+  }
+}
+
+function renderSymptoms() {
+  const grid = document.getElementById('symptoms-grid');
+  SYMPTOMS.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'symptom-card';
+    el.innerHTML = `<div class="icon">${s.icon}</div><div><h4>${s.name}</h4><p>${s.desc}</p></div>`;
+    grid.appendChild(el);
+  });
+  const list = document.getElementById('tips-list');
+  TIPS.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tip-item';
+    el.innerHTML = `<span>${t.icon}</span><span>${t.text}</span>`;
+    list.appendChild(el);
+  });
+}
+
+function renderFood() {
+  const grid = document.getElementById('food-grid');
+  FOODS.forEach(f => {
+    const el = document.createElement('div');
+    el.className = 'food-card';
+    el.innerHTML = `<div class="emoji">${f.emoji}</div><h4>${f.name}</h4><p>${f.benefit}</p>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderMood() {
+  const grid = document.getElementById('mood-grid');
+  MOOD_STRATEGIES.forEach(m => {
+    const el = document.createElement('div');
+    el.className = 'mood-card';
+    el.innerHTML = `<div class="step">${m.step}</div><h4>${m.icon} ${m.title}</h4><p>${m.desc}</p>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderLifestyle() {
+  const grid = document.getElementById('lifestyle-grid');
+  LIFESTYLE_TIPS.forEach(l => {
+    const el = document.createElement('div');
+    el.className = 'lifestyle-item';
+    el.innerHTML = `<div class="icon">${l.icon}</div><div><h4>${l.tip}</h4><p>${l.explanation}</p></div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderExercise() {
+  const grid = document.getElementById('exercise-grid');
+  EXERCISES.forEach(e => {
+    const el = document.createElement('div');
+    el.className = 'exercise-card';
+    el.innerHTML = `<div class="icon">${e.icon}</div><div><h4>${e.name}</h4><p>${e.benefit}</p></div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderCramps() {
+  const grid = document.getElementById('cramp-grid');
+  CRAMP_METHODS.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'cramp-card';
+    el.innerHTML = `<div class="icon">${c.icon}</div><div><h4>${c.method}</h4><p>${c.desc}</p></div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderPCOS() {
+  const signsEl = document.getElementById('pcos-signs');
+  PCOS_SIGNS.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'pcos-sign';
+    el.innerHTML = `<span>${s.icon}</span><span>${s.sign}</span>`;
+    signsEl.appendChild(el);
+  });
+  const listEl = document.getElementById('lifestyle-first-list');
+  LIFESTYLE_FIRST.forEach(l => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${l.icon}</span><span>${l.text}</span>`;
+    listEl.appendChild(li);
+  });
+}
+
+// ── Track Cycle (form submit) ──────────────────────────────────────────────
+
+function trackCycle() {
+  const input = document.getElementById('period-date');
+  const errorEl = document.getElementById('date-error');
+  const val = input.value;
+
+  if (!val) {
+    errorEl.classList.add('show');
+    return;
+  }
+  const parsed = new Date(val + 'T00:00:00');
+  if (isNaN(parsed.getTime())) {
+    errorEl.classList.add('show');
+    return;
+  }
+  errorEl.classList.remove('show');
+  state.lastPeriodDate = parsed;
+  saveDate(parsed);
+  renderTracker(parsed);
+  document.getElementById('phases').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Nav scroll helper ──────────────────────────────────────────────────────
+
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Active nav highlight via IntersectionObserver
+const sections = ['cycle','phases','symptoms','food','mood','lifestyle','exercise','cramp','pcos'];
+const navBtns  = document.querySelectorAll('.nav-btn');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const idx = sections.indexOf(entry.target.id);
+      navBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) observer.observe(el);
+});
+
+// ── Init ───────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderSymptoms();
+  renderFood();
+  renderMood();
+  renderLifestyle();
+  renderExercise();
+  renderCramps();
+  renderPCOS();
+
+  const saved = loadDate();
+  if (saved) {
+    state.lastPeriodDate = saved;
+    const input = document.getElementById('period-date');
+    input.value = saved.toISOString().split('T')[0];
+    renderTracker(saved);
+  }
+});
+</script>
+</body>
+</html>
